@@ -1,5 +1,5 @@
 // Foody — service worker : installation de l'app et lecture hors connexion des pages déjà ouvertes.
-const V = 'foody-v2';
+const V = 'foody-v3';
 const STATIC = V + '-static', PAGES = V + '-pages', PHOTOS = V + '-photos';
 const SHELL = ['/offline.html', '/assets/app.css?v=2', '/assets/app.js?v=2', '/assets/icons/icon-192.png'];
 
