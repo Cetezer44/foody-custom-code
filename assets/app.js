@@ -17,6 +17,18 @@
   $$('[data-install]').forEach(b => b.addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $$('[data-install]').forEach(x => { x.hidden = true; }); }));
   window.addEventListener('appinstalled', () => { $$('[data-install]').forEach(x => { x.hidden = true; }); $$('[data-installed]').forEach(x => { x.hidden = false; }); });
 
+  // Repas : filtrer et compter les recettes choisies
+  const mf = $('[data-meal-form]');
+  if (mf) {
+    const items = $$('.pickr', mf), count = $('[data-count]', mf), filter = $('[data-filter]', mf);
+    let cat = '';
+    const upd = () => { const n = $$('input[type=checkbox]:checked', mf).length; count.textContent = n + (n > 1 ? ' choisies' : ' choisie'); };
+    const apply = () => { const q = (filter.value || '').toLowerCase().trim(); items.forEach(it => { it.hidden = !(it.dataset.search.includes(q) && (!cat || it.dataset.cats.includes('|' + cat + '|'))); }); };
+    mf.addEventListener('change', upd);
+    filter.addEventListener('input', apply);
+    $$('[data-cat]', mf).forEach(b => b.addEventListener('click', () => { cat = b.dataset.cat; $$('[data-cat]', mf).forEach(x => x.classList.toggle('solid', x === b)); apply(); }));
+  }
+
   // Confirmation avant suppression
   $$('form[data-confirm]').forEach(f => f.addEventListener('submit', e => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
 

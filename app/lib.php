@@ -33,7 +33,7 @@ function db(): PDO {
 }
 
 function migrate(PDO $pdo): void {
-    try { $pdo->query('SELECT 1 FROM users LIMIT 1'); return; } catch (Throwable $e) {}
+    try { $pdo->query('SELECT 1 FROM users LIMIT 1'); migrate_meals($pdo); return; } catch (Throwable $e) {}
     $sqlite = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
     $ID  = $sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
     $END = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
@@ -53,6 +53,15 @@ function migrate(PDO $pdo): void {
     foreach ($t as $sql) $pdo->exec($sql);
     $ins = $pdo->prepare('INSERT INTO categories (name) VALUES (?)');
     foreach (['Entrées', 'Plats', 'Desserts', 'Végé', 'Rapide', 'Brunch', 'Apéro'] as $c) $ins->execute([$c]);
+    migrate_meals($pdo);
+}
+function migrate_meals(PDO $pdo): void {
+    try { $pdo->query('SELECT 1 FROM meals LIMIT 1'); return; } catch (Throwable $e) {}
+    $sqlite = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
+    $ID  = $sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
+    $END = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $pdo->exec("CREATE TABLE meals (id $ID, user_id INT NOT NULL, name VARCHAR(120) NOT NULL, meal_date DATE NULL, servings INT NOT NULL DEFAULT 4, note TEXT, created_at DATETIME NOT NULL)$END");
+    $pdo->exec("CREATE TABLE meal_recipes (meal_id INT NOT NULL, recipe_id INT NOT NULL, position INT NOT NULL DEFAULT 0, servings INT NOT NULL DEFAULT 4, PRIMARY KEY (meal_id, recipe_id))$END");
 }
 
 function q(string $sql, array $p = []): PDOStatement { $s = db()->prepare($sql); $s->execute($p); return $s; }
@@ -299,6 +308,8 @@ function step_ingredients(array $steps, array $ingredients): array {
     $res = [];
     foreach ($steps as $s) {
         $txt = ' ' . norm_txt(($s['title'] ?? '') . ' ' . $s['body']) . ' ';
+        if (preg_match('/(?<![a-z])(saler|salez|salee?s?)(?![a-z])/', $txt)) $txt .= ' sel ';
+        if (preg_match('/(?<![a-z])(poivrer|poivrez|poivree?s?)(?![a-z])/', $txt)) $txt .= ' poivre ';
         $found = [];
         foreach ($ingredients as $k => $i) {
             foreach ($keys[$k] as $key) {
@@ -308,4 +319,55 @@ function step_ingredients(array $steps, array $ingredients): array {
         $res[] = $found;
     }
     return $res;
+}
+
+/* ---------- Repas ---------- */
+
+function meal(int $id, int $me): ?array {
+    $m = row('SELECT * FROM meals WHERE id = ? AND user_id = ?', [$id, $me]);
+    if (!$m) return null;
+    $m['recipes'] = rows("SELECT mr.servings AS want, mr.position, r.*, u.name AS author, u.avatar AS author_avatar,
+        (SELECT COUNT(*) FROM selections s WHERE s.recipe_id = r.id AND s.user_id = :me2) AS selected
+        FROM meal_recipes mr JOIN recipes r ON r.id = mr.recipe_id JOIN users u ON u.id = r.user_id
+        WHERE mr.meal_id = :mid AND " . visible_sql() . ' ORDER BY mr.position, r.title', ['mid' => $id, 'me' => $me, 'me2' => $me]);
+    foreach ($m['recipes'] as &$r) $r['cats'] = array_column(rows('SELECT c.name FROM categories c JOIN recipe_categories rc ON rc.category_id = c.id WHERE rc.recipe_id = ? ORDER BY c.name', [$r['id']]), 'name');
+    return $m;
+}
+function meals_list(int $me): array {
+    $list = rows('SELECT * FROM meals WHERE user_id = ? ORDER BY (meal_date IS NULL), meal_date DESC, created_at DESC', [$me]);
+    foreach ($list as &$m) $m['recipes'] = rows("SELECT r.id, r.title, r.photo FROM meal_recipes mr JOIN recipes r ON r.id = mr.recipe_id JOIN users u ON u.id = r.user_id WHERE mr.meal_id = :mid AND " . visible_sql() . ' ORDER BY mr.position', ['mid' => $m['id'], 'me' => $me]);
+    return $list;
+}
+function save_meal(int $me, ?array $existing): int {
+    $name = mb_substr(post('name'), 0, 120);
+    if ($name === '') { flash('Donne un nom à ton repas.'); redirect($existing ? '/repas/' . $existing['id'] . '/modifier' : '/repas/nouveau'); }
+    $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', post('meal_date')) ? post('meal_date') : null;
+    $serv = max(1, min(40, (int)post('servings', '4')));
+    $pdo = db(); $pdo->beginTransaction();
+    if ($existing) {
+        $id = (int)$existing['id'];
+        $old = array_column(rows('SELECT recipe_id, servings FROM meal_recipes WHERE meal_id = ?', [$id]), 'servings', 'recipe_id');
+        q('UPDATE meals SET name = ?, meal_date = ?, servings = ?, note = ? WHERE id = ?', [$name, $date, $serv, post('note'), $id]);
+        q('DELETE FROM meal_recipes WHERE meal_id = ?', [$id]);
+    } else {
+        $old = [];
+        q('INSERT INTO meals (user_id, name, meal_date, servings, note, created_at) VALUES (?,?,?,?,?,?)', [$me, $name, $date, $serv, post('note'), now()]);
+        $id = (int)$pdo->lastInsertId();
+    }
+    $pos = 0;
+    foreach (array_unique(array_map('intval', (array)($_POST['recettes'] ?? []))) as $rid) {
+        $ok = val("SELECT 1 FROM recipes r JOIN users u ON u.id = r.user_id WHERE r.id = :id AND " . visible_sql(), ['id' => $rid, 'me' => $me]);
+        if (!$ok) continue;
+        $keep = $existing && isset($old[$rid]) && (int)$existing['servings'] === $serv ? (int)$old[$rid] : $serv;
+        q('INSERT INTO meal_recipes (meal_id, recipe_id, position, servings) VALUES (?,?,?,?)', [$id, $rid, $pos++, $keep]);
+    }
+    $pdo->commit();
+    return $id;
+}
+function date_fr(?string $d): string {
+    if (!$d) return '';
+    $j = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+    $mo = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    $t = strtotime($d);
+    return $j[(int)date('w', $t)] . ' ' . (int)date('j', $t) . ' ' . $mo[(int)date('n', $t)] . (date('Y', $t) !== date('Y') ? ' ' . date('Y', $t) : '');
 }

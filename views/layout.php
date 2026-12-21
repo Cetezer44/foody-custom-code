@@ -21,7 +21,7 @@ $__msg = flash();
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/app.css?v=3">
+<link rel="stylesheet" href="/assets/app.css?v=4">
 </head>
 <body>
 <header class="nav">
@@ -29,6 +29,7 @@ $__msg = flash();
   <nav class="nav-r">
     <div class="links">
       <a href="/" class="<?= $__a === 'recettes' ? 'on' : '' ?>">Recettes</a>
+      <a href="/repas" class="<?= $__a === 'repas' ? 'on' : '' ?>">Repas</a>
       <a href="/categories" class="<?= $__a === 'categories' ? 'on' : '' ?>">Catégories</a>
       <a href="/selection" class="<?= $__a === 'selection' ? 'on' : '' ?>">Sélection (<?= $__n ?>)</a>
       <a href="/courses" class="<?= $__a === 'courses' ? 'on' : '' ?>">Courses</a>
@@ -47,11 +48,12 @@ $__msg = flash();
 </footer>
 <nav class="tabbar">
   <a href="/" class="<?= $__a === 'recettes' ? 'on' : '' ?>">Recettes</a>
-  <a href="/selection" class="<?= $__a === 'selection' ? 'on' : '' ?>">Sélection · <?= $__n ?></a>
+  <a href="/repas" class="<?= $__a === 'repas' ? 'on' : '' ?>">Repas</a>
+  <a href="/selection" class="<?= $__a === 'selection' ? 'on' : '' ?>">Sélection<?php if ($__n): ?><sup><?= $__n ?></sup><?php endif; ?></a>
   <a href="/courses" class="<?= $__a === 'courses' ? 'on' : '' ?>">Courses</a>
   <a href="/moi" class="<?= $__a === 'moi' ? 'on' : '' ?>">Moi</a>
   <a href="/nouvelle" class="plus" aria-label="Nouvelle recette"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a>
 </nav>
-<script src="/assets/app.js?v=3" defer></script>
+<script src="/assets/app.js?v=4" defer></script>
 </body>
 </html>

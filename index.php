@@ -92,10 +92,49 @@ if (preg_match('#^/recette/(\d+)(?:/(\w+))?$#', $path, $m)) {
         view('formulaire', ['title' => 'Modifier — Foody', 'r' => $r, 'cats' => rows('SELECT * FROM categories ORDER BY id')], null);
     }
     if ($act === 'supprimer' && $mine && $POST) {
-        foreach (['ingredients', 'steps', 'recipe_categories', 'selections', 'cooked'] as $t) q("DELETE FROM $t WHERE recipe_id = ?", [$r['id']]);
+        foreach (['ingredients', 'steps', 'recipe_categories', 'selections', 'cooked', 'meal_recipes'] as $t) q("DELETE FROM $t WHERE recipe_id = ?", [$r['id']]);
         q('DELETE FROM recipes WHERE id = ?', [$r['id']]); flash('Recette supprimée.'); redirect('/moi');
     }
     redirect('/recette/' . $r['id']);
+}
+
+/* ---------- Repas ---------- */
+
+if ($path === '/repas') {
+    view('repas_liste', ['title' => 'Repas — Foody', 'meals' => meals_list($me)], 'repas');
+}
+if ($path === '/repas/nouveau') {
+    if ($POST) { $id = save_meal($me, null); flash('Repas enregistré.'); redirect('/repas/' . $id); }
+    $pre = array_filter(array_map('intval', explode(',', (string)($_GET['avec'] ?? ''))));
+    view('repas_form', ['title' => 'Nouveau repas — Foody', 'm' => null, 'chosen' => $pre, 'recipes' => recipes_list($me), 'cats' => rows('SELECT * FROM categories ORDER BY id'), 'u' => $u], 'repas');
+}
+if (preg_match('#^/repas/(\d+)(?:/(\w+))?$#', $path, $m)) {
+    $meal = meal((int)$m[1], $me); $act = $m[2] ?? '';
+    if (!$meal) { http_response_code(404); view('message', ['title' => 'Introuvable — Foody', 'big' => 'Introuvable', 'text' => "Ce repas n'existe pas."]); }
+    if ($act === 'modifier') {
+        if ($POST) { save_meal($me, $meal); flash('Repas mis à jour.'); redirect('/repas/' . $meal['id']); }
+        view('repas_form', ['title' => 'Modifier le repas — Foody', 'm' => $meal, 'chosen' => array_map('intval', array_column($meal['recipes'], 'id')), 'recipes' => recipes_list($me), 'cats' => rows('SELECT * FROM categories ORDER BY id'), 'u' => $u], 'repas');
+    }
+    if ($POST) {
+        $a = post('action'); $rid = (int)post('recette');
+        if ($a === 'pers') q('UPDATE meal_recipes SET servings = ? WHERE meal_id = ? AND recipe_id = ?', [max(1, min(40, (int)post('pers'))), $meal['id'], $rid]);
+        elseif ($a === 'tous') { $p = max(1, min(40, (int)post('pers'))); q('UPDATE meals SET servings = ? WHERE id = ?', [$p, $meal['id']]); q('UPDATE meal_recipes SET servings = ? WHERE meal_id = ?', [$p, $meal['id']]); }
+        elseif ($a === 'retirer') q('DELETE FROM meal_recipes WHERE meal_id = ? AND recipe_id = ?', [$meal['id'], $rid]);
+        elseif ($a === 'selection') {
+            foreach ($meal['recipes'] as $r) {
+                if (val('SELECT 1 FROM selections WHERE user_id = ? AND recipe_id = ?', [$me, $r['id']])) q('UPDATE selections SET servings = ? WHERE user_id = ? AND recipe_id = ?', [$r['want'], $me, $r['id']]);
+                else q('INSERT INTO selections (user_id, recipe_id, servings) VALUES (?,?,?)', [$me, $r['id'], $r['want']]);
+            }
+            flash('Les plats du repas sont dans ta sélection.'); redirect(post('ensuite') === 'courses' ? '/courses' : '/selection');
+        } elseif ($a === 'dupliquer') {
+            q('INSERT INTO meals (user_id, name, meal_date, servings, note, created_at) VALUES (?,?,?,?,?,?)', [$me, mb_substr($meal['name'] . ' (copie)', 0, 120), null, $meal['servings'], $meal['note'], now()]);
+            $nid = (int)db()->lastInsertId();
+            foreach ($meal['recipes'] as $r) q('INSERT INTO meal_recipes (meal_id, recipe_id, position, servings) VALUES (?,?,?,?)', [$nid, $r['id'], $r['position'], $r['want']]);
+            flash('Repas dupliqué.'); redirect('/repas/' . $nid . '/modifier');
+        } elseif ($a === 'supprimer') { q('DELETE FROM meal_recipes WHERE meal_id = ?', [$meal['id']]); q('DELETE FROM meals WHERE id = ?', [$meal['id']]); flash('Repas supprimé.'); redirect('/repas'); }
+        redirect('/repas/' . $meal['id']);
+    }
+    view('repas', ['title' => $meal['name'] . ' — Foody', 'meal' => $meal], 'repas');
 }
 
 /* ---------- Sélection et courses ---------- */
@@ -169,7 +208,8 @@ if ($path === '/parametres') {
         } elseif ($act === 'supprimer') {
             if (!password_verify((string)($_POST['current'] ?? ''), $u['password_hash'])) { flash('Mot de passe incorrect, compte conservé.'); redirect('/parametres#donnees'); }
             foreach (array_column(rows('SELECT id FROM recipes WHERE user_id = ?', [$me]), 'id') as $rid) foreach (['ingredients', 'steps', 'recipe_categories', 'selections', 'cooked'] as $t) q("DELETE FROM $t WHERE recipe_id = ?", [$rid]);
-            foreach (['recipes', 'selections', 'shopping_checks', 'shopping_extra', 'cooked'] as $t) q("DELETE FROM $t WHERE user_id = ?", [$me]);
+            foreach (array_column(rows('SELECT id FROM meals WHERE user_id = ?', [$me]), 'id') as $mid) q('DELETE FROM meal_recipes WHERE meal_id = ?', [$mid]);
+            foreach (['recipes', 'selections', 'shopping_checks', 'shopping_extra', 'cooked', 'meals'] as $t) q("DELETE FROM $t WHERE user_id = ?", [$me]);
             q('DELETE FROM invites WHERE created_by = ? AND used_by IS NULL', [$me]); q('DELETE FROM users WHERE id = ?', [$me]);
             $_SESSION = []; session_destroy(); redirect('/connexion');
         }
