@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/app.css?v=2">
+<link rel="stylesheet" href="/assets/app.css?v=3">
 </head>
-<body class="cook"><?= $content ?><script src="/assets/app.js?v=2" defer></script></body>
+<body class="cook"><?= $content ?><script src="/assets/app.js?v=3" defer></script></body>
 </html>

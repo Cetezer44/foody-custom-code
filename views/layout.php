@@ -21,7 +21,7 @@ $__msg = flash();
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/app.css?v=2">
+<link rel="stylesheet" href="/assets/app.css?v=3">
 </head>
 <body>
 <header class="nav">
@@ -52,6 +52,6 @@ $__msg = flash();
   <a href="/moi" class="<?= $__a === 'moi' ? 'on' : '' ?>">Moi</a>
   <a href="/nouvelle" class="plus" aria-label="Nouvelle recette"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a>
 </nav>
-<script src="/assets/app.js?v=2" defer></script>
+<script src="/assets/app.js?v=3" defer></script>
 </body>
 </html>

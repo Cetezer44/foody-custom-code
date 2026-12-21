@@ -267,3 +267,45 @@ function shopping(int $me): array {
     uksort($aisles, fn($a, $b) => array_search($a, $order) <=> array_search($b, $order));
     return ['recipes' => $sel, 'aisles' => $aisles, 'total' => count($items), 'done' => count(array_filter($items, fn($i) => isset($checked[$i['key']])))];
 }
+
+/* ---------- Ingrédients utilisés à chaque étape ---------- */
+
+function norm_txt(string $s): string {
+    $s = mb_strtolower($s);
+    $s = strtr($s, ['à'=>'a','â'=>'a','ä'=>'a','á'=>'a','ç'=>'c','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','î'=>'i','ï'=>'i','í'=>'i','ô'=>'o','ö'=>'o','ó'=>'o','ù'=>'u','û'=>'u','ü'=>'u','ú'=>'u','ÿ'=>'y','œ'=>'oe','æ'=>'ae','’'=>"'"]);
+    return trim(preg_replace('/\s+/', ' ', preg_replace("/[^a-z0-9' ]+/", ' ', $s)));
+}
+/** Mots à chercher dans le texte des étapes pour reconnaître un ingrédient. */
+function ingredient_keys(string $name): array {
+    $base = norm_txt(preg_replace('/\(.*?\)/u', '', $name));
+    if ($base === '') return [];
+    $skip = ['de','du','des','d','la','le','les','l','a','au','aux','en','et','frais','fraiche','fraiches','surgele','surgeles','surgelee','surgelees','rape','rapee','rapes','hache','hachee','emince','emincee','moulu','moulue','sec','seche','seches','bio','gros','grosse','petit','petite','petits','petites','entier','entiere','concasse','concassee','concassees','jus','zeste','pincee','botte','gousse','gousses','tranche','tranches'];
+    $keys = [$base];
+    $words = array_values(array_filter(preg_split("/[ ']+/", $base), fn($w) => strlen($w) >= 3 && !in_array($w, $skip, true)));
+    if ($words) $keys[] = $words[0];                                   // nom principal : « basilic » dans « basilic frais »
+    if (preg_match("/\b(?:de|d') ?([a-z]{3,})$/", $base, $m) && !in_array($m[1], $skip, true)) $keys[] = $m[1]; // complément : « poulet » dans « cuisses de poulet »
+    if (preg_match('/^petits? pois/', $base)) $keys[] = 'petits pois';
+    $out = [];
+    foreach (array_unique($keys) as $k) {
+        $out[] = $k;
+        if (str_ends_with($k, 's') || str_ends_with($k, 'x')) $out[] = substr($k, 0, -1); // singulier
+        else $out[] = $k . 's';                                                            // pluriel
+    }
+    return array_unique($out);
+}
+/** Pour chaque étape (même ordre), la liste des ingrédients qu'elle cite. */
+function step_ingredients(array $steps, array $ingredients): array {
+    $keys = array_map(fn($i) => ingredient_keys($i['name']), $ingredients);
+    $res = [];
+    foreach ($steps as $s) {
+        $txt = ' ' . norm_txt(($s['title'] ?? '') . ' ' . $s['body']) . ' ';
+        $found = [];
+        foreach ($ingredients as $k => $i) {
+            foreach ($keys[$k] as $key) {
+                if (preg_match('/(?<![a-z])' . preg_quote($key, '/') . '(?![a-z])/', $txt)) { $found[] = $i; break; }
+            }
+        }
+        $res[] = $found;
+    }
+    return $res;
+}

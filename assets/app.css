@@ -253,3 +253,11 @@ h2{font-size:45px;line-height:1.1;letter-spacing:-.02em;margin:16px 0 14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .foot .link{padding:6px 0 0;font-size:15px;align-self:flex-start}
 @media (display-mode:standalone){.nav{padding-top:calc(28px + env(safe-area-inset-top))}}
+
+/* Ingrédients de l'étape, dans « Lire la recette » */
+.cook-ing{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.cook-ing .small{opacity:.6}
+.cook-ing ul{border-top:1px solid rgba(244,235,211,.2)}
+.cook-ing li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid rgba(244,235,211,.2);font-size:22px;letter-spacing:-.01em}
+.cook-ing .qt{opacity:.65;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:700px){.cook-ing li{font-size:20px}}

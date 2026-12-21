@@ -2,6 +2,7 @@
 $factor = $want / max(1, (int)$r['servings']);
 $n = count($r['steps']);
 $total = $n + 2;
+$byStep = step_ingredients($r['steps'], $r['ingredients']);
 ?>
 <div class="cook-app" data-cook data-awake="<?= (int)$u['keep_awake'] ?>" data-sound="<?= (int)$u['timer_sound'] ?>">
   <header class="cook-top">
@@ -25,6 +26,16 @@ $total = $n + 2;
   <section class="cook-slide" data-slide hidden>
     <div class="tags"><span class="tag glass">Étape <?= $k + 1 ?> sur <?= $n ?></span><?php if ($s['title']): ?><span class="tag glass"><?= e($s['title']) ?></span><?php endif; ?></div>
     <p class="cook-text"><?= nl2br(e($s['body'])) ?></p>
+    <?php if ($byStep[$k]): ?>
+    <div class="cook-ing">
+      <span class="small">Pour cette étape</span>
+      <ul>
+        <?php foreach ($byStep[$k] as $i): ?>
+        <li><span class="nm"><?= e($i['name']) ?></span><span class="qt"><?= e(trim(qty($i['qty'] === null ? null : $i['qty'] * $factor) . ' ' . $i['unit'])) ?></span></li>
+        <?php endforeach; ?>
+      </ul>
+    </div>
+    <?php endif; ?>
     <?php if ($s['timer_min']): ?>
     <div class="timer" data-timer="<?= (int)$s['timer_min'] * 60 ?>">
       <div><span class="small">Minuteur</span><b data-clock><?= sprintf('%02d:00', (int)$s['timer_min']) ?></b></div>

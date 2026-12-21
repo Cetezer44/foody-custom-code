@@ -1,7 +1,7 @@
 // Foody — service worker : installation de l'app et lecture hors connexion des pages déjà ouvertes.
-const V = 'foody-v3';
+const V = 'foody-v4';
 const STATIC = V + '-static', PAGES = V + '-pages', PHOTOS = V + '-photos';
-const SHELL = ['/offline.html', '/assets/app.css?v=2', '/assets/app.js?v=2', '/assets/icons/icon-192.png'];
+const SHELL = ['/offline.html', '/assets/app.css?v=3', '/assets/app.js?v=3', '/assets/icons/icon-192.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(STATIC).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
