@@ -136,3 +136,11 @@
     });
   }
 })();
+
+// Grille des recettes : 2 ou 3 colonnes, choix gardé un an
+document.querySelectorAll('[data-cols]').forEach(b => b.addEventListener('click', () => {
+  const three = b.dataset.cols === '3';
+  document.cookie = 'grille=' + (three ? '3' : '2') + ';path=/;max-age=31536000;samesite=lax';
+  document.querySelectorAll('[data-grid]').forEach(g => g.classList.toggle('three', three));
+  document.querySelectorAll('[data-cols]').forEach(x => { const on = x.dataset.cols === b.dataset.cols; x.classList.toggle('soft', !on); x.setAttribute('aria-pressed', on); });
+}));

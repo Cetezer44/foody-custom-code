@@ -30,7 +30,7 @@
 </section>
 
 <?php if ($recipes): ?>
-<section class="wrap grid"><?php foreach ($recipes as $r) require __DIR__ . '/_carte.php'; ?></section>
+<section class="wrap grid<?= grid_three() ? ' three' : '' ?>" data-grid><?php foreach ($recipes as $r) require __DIR__ . '/_carte.php'; ?></section>
 <?php else: ?>
 <section class="wrap empty"><p class="big"><?= $tab === 'draft' ? 'Aucun brouillon.' : 'Pas encore de recette publiée.' ?></p></section>
 <?php endif; ?>

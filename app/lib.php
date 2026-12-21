@@ -371,3 +371,15 @@ function date_fr(?string $d): string {
     $t = strtotime($d);
     return $j[(int)date('w', $t)] . ' ' . (int)date('j', $t) . ' ' . $mo[(int)date('n', $t)] . (date('Y', $t) !== date('Y') ? ' ' . date('Y', $t) : '');
 }
+
+/* Grille des recettes : 2 colonnes (défaut) ou 3, choix mémorisé dans un cookie */
+function grid_three(): bool { return ($_COOKIE['grille'] ?? '') === '3'; }
+function grid_switch(): string {
+    $t = grid_three();
+    $b = fn($n, $on, $label, $path) => '<button type="button" class="sq ' . ($on ? '' : 'soft') . '" data-cols="' . $n . '" aria-pressed="' . ($on ? 'true' : 'false') . '" aria-label="' . $label . '" title="' . $label . '"><svg viewBox="0 0 24 24"><path d="' . $path . '"/></svg></button>';
+    return '<div class="cols-switch" role="group" aria-label="Taille de la grille">'
+        . $b(2, !$t, 'Grille à 2 colonnes', 'M4 4h7v16H4zM13 4h7v16h-7z')
+        . $b(3, $t, 'Grille à 3 colonnes', 'M3 4h5v16H3zM9.5 4h5v16h-5zM16 4h5v16h-5z')
+        . '</div>';
+}
+

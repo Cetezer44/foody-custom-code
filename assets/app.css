@@ -58,6 +58,8 @@ h2{font-size:45px;line-height:1.1;letter-spacing:-.02em;margin:16px 0 14px}
 .search input::placeholder{color:rgba(13,18,0,.35)}
 .search input::-webkit-search-cancel-button{display:none}
 .scroller{display:flex;gap:4px;align-items:center;overflow-x:auto;scrollbar-width:none}.scroller::-webkit-scrollbar{display:none}
+.tools-row{display:flex;align-items:center;gap:16px}.tools-row .scroller{flex:1;min-width:0}
+.cols-switch{display:flex;gap:4px;flex:none}.cols-switch .sq{width:34px;height:34px}.cols-switch svg{width:18px;height:18px;fill:currentColor;stroke:none}
 .lbl{font-size:15px;color:var(--muted);margin-right:8px;white-space:nowrap}
 
 /* Grille de recettes */
@@ -66,6 +68,7 @@ h2{font-size:45px;line-height:1.1;letter-spacing:-.02em;margin:16px 0 14px}
 .card{position:relative;display:flex;flex-direction:column;gap:12px;min-width:0}
 .photo{display:block;aspect-ratio:67/58;background:var(--soft) center/cover;position:relative}
 .grid.three .photo{aspect-ratio:4/5}
+.grid.three{gap:44px 12px}.grid.three .cap{flex-direction:column;align-items:flex-start;gap:10px}.grid.three .cap .t{font-size:22px}
 .nophoto{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:120px;color:rgba(13,18,0,.18)}
 .pick{position:absolute;top:12px;right:12px}
 .cap{display:flex;align-items:center;justify-content:space-between;gap:16px}
@@ -228,6 +231,8 @@ h2{font-size:45px;line-height:1.1;letter-spacing:-.02em;margin:16px 0 14px}
   .tools{padding-top:20px}.search{gap:12px;padding-bottom:14px}.search svg{width:22px;height:22px}
   .grid,.grid.three,.duo{grid-template-columns:1fr;gap:32px}.grid{padding-top:24px}.duo{gap:12px;padding-top:48px}
   .cap{flex-direction:column;align-items:flex-start;gap:8px}.cap .t{font-size:20px}
+  .grid.three[data-grid]{grid-template-columns:1fr 1fr;gap:28px 8px}.grid.three[data-grid] .cap .t{font-size:16px}.grid.three[data-grid] .cap .tags .tag:nth-child(n+3){display:none}.grid.three[data-grid] .by em{display:none}.grid.three[data-grid] .pick{top:8px;right:8px}
+  .cols-switch .sq{width:32px;height:32px}
   .block{min-height:180px}
   .hero-wrap{padding:66px 0 0}.hero{min-height:520px;padding:20px 16px 22px}.h-bot{flex-direction:column-reverse;align-items:flex-start;gap:16px}.h-end{text-align:left}.h-info{padding:0}
   .hero .actions .btn:first-child{display:none}

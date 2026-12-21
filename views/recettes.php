@@ -26,16 +26,19 @@ $filtered = $f['q'] !== '' || $f['cat'] || $f['user'];
       <a class="tag <?= $f['user'] === (int)$p['id'] ? 'solid' : '' ?>" href="<?= e($link(['de' => $p['id']])) ?>"><?= (int)$p['id'] === (int)user()['id'] ? 'Mes recettes' : e($p['name']) ?></a>
     <?php endforeach; ?>
   </div>
+  <div class="tools-row">
   <div class="scroller">
     <a class="tag <?= !$f['cat'] ? 'solid' : '' ?>" href="<?= e($link(['cat' => null])) ?>">Tout</a>
     <?php foreach ($cats as $c): ?>
       <a class="tag <?= $f['cat'] === (int)$c['id'] ? 'solid' : '' ?>" href="<?= e($link(['cat' => $c['id']])) ?>"><?= e($c['name']) ?></a>
     <?php endforeach; ?>
   </div>
+  <?= grid_switch() ?>
+  </div>
 </section>
 
 <?php if ($recipes): ?>
-<section class="wrap grid">
+<section class="wrap grid<?= grid_three() ? ' three' : '' ?>" data-grid>
   <?php foreach ($recipes as $r) require __DIR__ . '/_carte.php'; ?>
 </section>
 <?php else: ?>
