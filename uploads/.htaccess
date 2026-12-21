@@ -1,0 +1,5 @@
+# Les photos seulement : aucun script ne s'exécute ici.
+<FilesMatch "\.(php|phtml|phar|pl|py|cgi)$">
+  Require all denied
+</FilesMatch>
+RemoveHandler .php .phtml .phar

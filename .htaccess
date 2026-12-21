@@ -1,0 +1,14 @@
+Options -Indexes
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Jamais servis directement
+RewriteRule ^(app|views|data|\.git)(/|$) - [F,L]
+RewriteRule ^(config\.php|config\.sample\.php|README\.md|\.gitignore)$ - [F,L]
+
+# Fichiers statiques tels quels, tout le reste vers index.php
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^(assets|uploads)/ - [L]
+RewriteRule ^ index.php [L]

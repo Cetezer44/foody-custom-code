@@ -1,0 +1,111 @@
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  // Confirmation avant suppression
+  $$('form[data-confirm]').forEach(f => f.addEventListener('submit', e => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
+
+  // Raccourci « / » pour la recherche
+  const hot = $('[data-hotkey]');
+  if (hot) document.addEventListener('keydown', e => {
+    if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); hot.focus(); }
+  });
+
+  // Formulaire de recette : lignes d'ingrédients et d'étapes
+  $$('[data-add]').forEach(btn => btn.addEventListener('click', () => {
+    const list = btn.parentElement.querySelector('[data-list]');
+    const item = list.querySelector('[data-item]').cloneNode(true);
+    $$('input,textarea', item).forEach(i => { i.value = ''; });
+    list.appendChild(item);
+    item.querySelector('input,textarea').focus();
+  }));
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-remove]'); if (!b) return;
+    const item = b.closest('[data-item]'), list = item.parentElement;
+    if ($$('[data-item]', list).length > 1) item.remove(); else $$('input,textarea', item).forEach(i => { i.value = ''; });
+  });
+
+  // Aperçu de la photo choisie
+  $$('[data-drop]').forEach(d => $('input[type=file]', d).addEventListener('change', e => {
+    const f = e.target.files[0]; if (f) d.style.backgroundImage = `url(${URL.createObjectURL(f)})`;
+  }));
+  $$('[data-autosubmit]').forEach(i => i.addEventListener('change', () => i.form.submit()));
+
+  // Courses : cocher sans recharger la page
+  $$('form[data-check]').forEach(f => f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = $('.check', f); b.classList.toggle('on'); b.setAttribute('aria-pressed', b.classList.contains('on'));
+    const bar = $('[data-progress]'), done = $$('.check.on').length, total = +bar.dataset.total;
+    bar.style.width = (total ? done / total * 100 : 0) + '%';
+    $('[data-count]').textContent = `${done} / ${total}`;
+    try { await fetch('/courses', { method: 'POST', body: new FormData(f), headers: { 'X-Requested-With': 'fetch' } }); }
+    catch { b.classList.toggle('on'); }
+  }));
+
+  // Partager la liste de courses
+  const share = $('[data-share]');
+  if (share) share.addEventListener('click', async () => {
+    const text = $$('.aisle').map(a => $('h2', a).textContent + '\n' + $$('.check:not(.on)', a).map(c => '- ' + $('.nm', c).textContent + ($('.qt', c).textContent.trim() ? ' : ' + $('.qt', c).textContent.trim() : '')).join('\n')).join('\n\n');
+    if (navigator.share) { try { await navigator.share({ title: 'Liste de courses', text }); } catch {} }
+    else { await navigator.clipboard.writeText(text); share.textContent = 'Liste copiée'; }
+  });
+
+  // Copier le lien d'invitation
+  const cp = $('[data-copy-btn]');
+  if (cp) cp.addEventListener('click', async () => { await navigator.clipboard.writeText($('[data-copy]').value); cp.textContent = 'Lien copié'; });
+
+  // Lire la recette
+  const cook = $('[data-cook]');
+  if (cook) {
+    const slides = $$('[data-slide]', cook), bars = $$('.cook-bar i', cook);
+    const prev = $('[data-prev]', cook), next = $('[data-next]', cook), nav = $('.cook-nav', cook);
+    let i = 0;
+    const show = n => {
+      i = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach((s, k) => { s.hidden = k !== i; });
+      bars.forEach((b, k) => b.classList.toggle('on', k <= i));
+      prev.style.visibility = i === 0 ? 'hidden' : 'visible';
+      next.textContent = i === 0 ? 'Commencer →' : (i === slides.length - 2 ? 'Terminer →' : 'Suivant →');
+      nav.style.display = i === slides.length - 1 ? 'none' : 'flex';
+      window.scrollTo(0, 0);
+    };
+    prev.addEventListener('click', () => show(i - 1));
+    next.addEventListener('click', () => show(i + 1));
+    document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') show(i + 1); if (e.key === 'ArrowLeft') show(i - 1); });
+    let x0 = null;
+    cook.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    cook.addEventListener('touchend', e => {
+      if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 70 && i < slides.length - 1) show(i + (dx < 0 ? 1 : -1));
+    });
+    show(0);
+
+    // Écran maintenu allumé
+    if (cook.dataset.awake === '1' && 'wakeLock' in navigator) {
+      const tag = $('[data-awake-tag]', cook);
+      const lock = async () => { try { await navigator.wakeLock.request('screen'); tag.hidden = false; } catch { tag.hidden = true; } };
+      lock(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') lock(); });
+    }
+
+    // Minuteurs
+    const beep = () => { try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [0, .35, .7].forEach(t => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(.25, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + t + .3); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + .3); });
+    } catch {} };
+    $$('[data-timer]', cook).forEach(t => {
+      const total = +t.dataset.timer, clock = $('[data-clock]', t), btn = $('[data-timer-btn]', t);
+      let left = total, id = null, end = 0;
+      const draw = () => { clock.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0'); };
+      const stop = () => { clearInterval(id); id = null; };
+      btn.addEventListener('click', () => {
+        if (id) { stop(); btn.textContent = 'Reprendre'; return; }
+        if (left <= 0) { left = total; t.classList.remove('done'); draw(); btn.textContent = 'Lancer'; return; }
+        end = Date.now() + left * 1000; btn.textContent = 'Pause';
+        id = setInterval(() => {
+          left = Math.max(0, Math.round((end - Date.now()) / 1000)); draw();
+          if (left <= 0) { stop(); t.classList.add('done'); btn.textContent = 'Relancer'; if (cook.dataset.sound === '1') beep(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+        }, 250);
+      });
+    });
+  }
+})();
