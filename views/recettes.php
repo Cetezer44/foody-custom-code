@@ -19,13 +19,6 @@ $filtered = $f['q'] !== '' || $f['cat'] || $f['user'];
     <?php if ($f['user']): ?><input type="hidden" name="de" value="<?= (int)$f['user'] ?>"><?php endif; ?>
     <?php if ($f['q'] !== ''): ?><a class="sq soft" href="<?= e($link(['q' => null])) ?>" aria-label="Effacer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></a><?php else: ?><span class="tag desk">/</span><?php endif; ?>
   </form>
-  <div class="scroller">
-    <span class="lbl">Carnets</span>
-    <a class="tag <?= !$f['user'] ? 'solid' : '' ?>" href="<?= e($link(['de' => null])) ?>">Tout le monde</a>
-    <?php foreach ($people as $p): ?>
-      <a class="tag <?= $f['user'] === (int)$p['id'] ? 'solid' : '' ?>" href="<?= e($link(['de' => $p['id']])) ?>"><?= (int)$p['id'] === (int)user()['id'] ? 'Mes recettes' : e($p['name']) ?></a>
-    <?php endforeach; ?>
-  </div>
   <div class="tools-row">
   <div class="scroller">
     <a class="tag <?= !$f['cat'] ? 'solid' : '' ?>" href="<?= e($link(['cat' => null])) ?>">Tout</a>
