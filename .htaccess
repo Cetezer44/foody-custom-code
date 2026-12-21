@@ -8,6 +8,10 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 RewriteRule ^(app|views|data|\.git)(/|$) - [F,L]
 RewriteRule ^(config\.php|config\.sample\.php|README\.md|\.gitignore)$ - [F,L]
 
+# Application installable
+AddType application/manifest+json .webmanifest
+RewriteRule ^(sw\.js|manifest\.webmanifest|offline\.html)$ - [L]
+
 # Fichiers statiques tels quels, tout le reste vers index.php
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^(assets|uploads)/ - [L]

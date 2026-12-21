@@ -2,6 +2,21 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
+  // Application installable : service worker, bouton d'installation
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    $$('form[action="/deconnexion"]').forEach(f => f.addEventListener('submit', () => { if (navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('logout'); }));
+  }
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const help = $('[data-install-help]');
+  if (standalone) { $$('[data-installed]').forEach(x => { x.hidden = false; }); }
+  else if (help && /iphone|ipad|ipod/i.test(navigator.userAgent)) help.textContent = "Sur iPhone ou iPad : ouvre Foody dans Safari, touche le bouton Partager, puis « Sur l'écran d'accueil ».";
+  else if (help && !('onbeforeinstallprompt' in window)) help.textContent = "Dans Safari sur Mac : menu Fichier, puis « Ajouter au Dock ». Dans Chrome ou Edge : icône d'installation à droite de la barre d'adresse.";
+  let deferred = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $$('[data-install]').forEach(b => { b.hidden = false; }); });
+  $$('[data-install]').forEach(b => b.addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $$('[data-install]').forEach(x => { x.hidden = true; }); }));
+  window.addEventListener('appinstalled', () => { $$('[data-install]').forEach(x => { x.hidden = true; }); $$('[data-installed]').forEach(x => { x.hidden = false; }); });
+
   // Confirmation avant suppression
   $$('form[data-confirm]').forEach(f => f.addEventListener('submit', e => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
 

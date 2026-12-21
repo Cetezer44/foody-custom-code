@@ -10,11 +10,18 @@ $__msg = flash();
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#F4EBD3">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Foody">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title><?= e($title) ?></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/app.css?v=1">
+<link rel="stylesheet" href="/assets/app.css?v=2">
 </head>
 <body>
 <header class="nav">
@@ -36,6 +43,7 @@ $__msg = flash();
 <footer class="foot">
   <strong>Foody.</strong>
   <span>Carnet de recettes partagé · <?= (int)val("SELECT COUNT(*) FROM recipes WHERE status = 'published'") ?> recettes · <?= (int)val('SELECT COUNT(*) FROM users') ?> cuisiniers</span>
+  <button class="link" type="button" data-install hidden>Installer l'application</button>
 </footer>
 <nav class="tabbar">
   <a href="/" class="<?= $__a === 'recettes' ? 'on' : '' ?>">Recettes</a>
@@ -44,6 +52,6 @@ $__msg = flash();
   <a href="/moi" class="<?= $__a === 'moi' ? 'on' : '' ?>">Moi</a>
   <a href="/nouvelle" class="plus" aria-label="Nouvelle recette"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a>
 </nav>
-<script src="/assets/app.js?v=1" defer></script>
+<script src="/assets/app.js?v=2" defer></script>
 </body>
 </html>

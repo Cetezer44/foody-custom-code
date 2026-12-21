@@ -1,0 +1,22 @@
+{
+  "name": "Foody",
+  "short_name": "Foody",
+  "description": "Carnet de recettes partagé entre amis.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F4EBD3",
+  "theme_color": "#F4EBD3",
+  "icons": [
+    { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Nouvelle recette", "url": "/nouvelle" },
+    { "name": "Ma sélection", "url": "/selection" },
+    { "name": "Liste de courses", "url": "/courses" }
+  ]
+}

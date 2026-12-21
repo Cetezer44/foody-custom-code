@@ -5,7 +5,7 @@ require __DIR__ . '/app/lib.php';
 // Serveur PHP intégré (développement) : laisser passer les fichiers statiques.
 if (PHP_SAPI === 'cli-server') {
     $f = __DIR__ . parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-    if (is_file($f) && preg_match('#^/(assets|uploads)/#', parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH))) return false;
+    if (is_file($f) && preg_match('#^/((assets|uploads)/|sw\.js$|manifest\.webmanifest$|offline\.html$)#', parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH))) return false;
 }
 
 start_session();

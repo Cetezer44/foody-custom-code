@@ -5,8 +5,8 @@
 
 <section class="wrap set-cols">
   <nav class="set-menu">
-    <div class="tags"><span class="tag">4</span><span class="tag">Rubriques</span></div>
-    <ul class="rows"><li><a href="#profil">Profil</a></li><li><a href="#compte">Compte</a></li><li><a href="#cuisine">Cuisine et partage</a></li><li><a href="#donnees">Données</a></li></ul>
+    <div class="tags"><span class="tag">5</span><span class="tag">Rubriques</span></div>
+    <ul class="rows"><li><a href="#profil">Profil</a></li><li><a href="#compte">Compte</a></li><li><a href="#cuisine">Cuisine et partage</a></li><li><a href="#application">Application</a></li><li><a href="#donnees">Données</a></li></ul>
   </nav>
 
   <div class="set-main">
@@ -38,8 +38,14 @@
       <div class="set-foot"><button class="btn">Enregistrer les réglages</button></div>
     </form>
 
+    <div id="application" class="set">
+      <div class="tags"><span class="tag">4</span><span class="tag">Application</span></div><h2>Application</h2>
+      <div class="set-row"><div><b>Installer Foody</b><em data-install-help>Ajoute Foody à ton écran d'accueil ou à ton ordinateur : il s'ouvre comme une application, sans barre de navigateur.</em></div><button class="btn" type="button" data-install hidden>Installer</button><span class="tag" data-installed hidden>Déjà installée</span></div>
+      <div class="set-row"><div><b>Hors connexion</b><em>Les recettes déjà ouvertes sur cet appareil restent lisibles sans réseau.</em></div></div>
+    </div>
+
     <div id="donnees" class="set">
-      <div class="tags"><span class="tag">4</span><span class="tag">Données</span></div><h2>Données</h2>
+      <div class="tags"><span class="tag">5</span><span class="tag">Données</span></div><h2>Données</h2>
       <div class="set-row"><div><b>Exporter mes recettes</b><em>Un fichier JSON avec toutes tes recettes.</em></div><a class="btn ghost" href="/export">Exporter</a></div>
       <div class="set-row"><div><b>Se déconnecter</b><em>Sur cet appareil uniquement.</em></div><form method="post" action="/deconnexion"><?= csrf_field() ?><button class="btn ghost">Se déconnecter</button></form></div>
       <form class="set-row" method="post" data-confirm="Supprimer ton compte et toutes tes recettes ? Cette action est définitive."><?= csrf_field() ?><input type="hidden" name="action" value="supprimer">
