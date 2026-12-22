@@ -17,6 +17,8 @@ h1,h2,h3{font-weight:400}
 .nav{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:28px var(--pad)}
 .logo{font-weight:700;font-size:23px;letter-spacing:-.03em}
 .nav-r{display:flex;align-items:center;gap:6px}
+.nav-c{display:flex;align-items:center;gap:6px}
+@media (min-width:1100px){.nav-c{position:absolute;left:50%;transform:translateX(-50%)}}
 .links{display:flex;gap:20px;padding:9px 14px;background:var(--soft);border-radius:3px}
 .links a.on{text-decoration:underline;text-underline-offset:3px}
 .av{display:inline-flex;align-items:center;justify-content:center;border-radius:3px;background:var(--olive) center/cover;color:var(--cream);font-weight:500;flex:none;line-height:1}

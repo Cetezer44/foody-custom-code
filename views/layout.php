@@ -21,12 +21,13 @@ $__msg = flash();
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/app.css?v=6">
+<link rel="stylesheet" href="/assets/app.css?v=7">
 </head>
 <body>
 <header class="nav">
   <a class="logo" href="/">Foody.</a>
   <nav class="nav-r">
+    <div class="nav-c">
     <div class="links">
       <a href="/" class="<?= $__a === 'recettes' ? 'on' : '' ?>">Recettes</a>
       <?php if ($__u): ?><a href="/repas" class="<?= $__a === 'repas' ? 'on' : '' ?>">Repas</a><?php endif; ?>
@@ -35,6 +36,7 @@ $__msg = flash();
       <a href="/courses" class="<?= $__a === 'courses' ? 'on' : '' ?>">Courses</a>
     </div>
     <a class="sq soft" href="/#recherche" aria-label="Rechercher"><svg viewBox="0 0 24 24"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-3.6-3.6"/></svg></a>
+    </div>
     <?php if ($__u): ?>
     <a class="btn desk" href="/nouvelle">Nouvelle recette <svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></a>
     <a href="/moi" aria-label="Mon espace"><?= avatar($__u) ?></a>
@@ -62,6 +64,6 @@ $__msg = flash();
   <a href="/connexion">Connexion</a>
   <?php endif; ?>
 </nav>
-<script src="/assets/app.js?v=6" defer></script>
+<script src="/assets/app.js?v=7" defer></script>
 </body>
 </html>
