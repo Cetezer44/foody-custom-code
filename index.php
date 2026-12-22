@@ -23,7 +23,7 @@ if ($path === '/connexion') {
     if ($POST) {
         $x = row('SELECT * FROM users WHERE email = ?', [mb_strtolower(post('email'))]);
         if ($x && password_verify((string)($_POST['password'] ?? ''), $x['password_hash'])) {
-            session_regenerate_id(true); $_SESSION['uid'] = $x['id']; redirect('/');
+            $keep = $_SESSION['sel'] ?? []; session_regenerate_id(true); $_SESSION['uid'] = $x['id']; $_SESSION['sel'] = $keep; sel_merge_guest((int)$x['id']); redirect('/');
         }
         flash('E-mail ou mot de passe incorrect.'); redirect('/connexion');
     }
@@ -34,6 +34,7 @@ if ($path === '/inscription') {
     $token = (string)($_GET['invitation'] ?? $_POST['invitation'] ?? '');
     $invite = $token !== '' ? row('SELECT * FROM invites WHERE token = ? AND used_by IS NULL', [$token]) : null;
     $allowed = $nobody || $invite;
+    if (!$allowed && $token === '') redirect('/demande');
     if ($POST && $allowed) {
         $name = mb_substr(post('name'), 0, 80); $email = mb_strtolower(post('email')); $pw = (string)($_POST['password'] ?? '');
         $err = $name === '' ? 'Indique ton prénom.' : (!filter_var($email, FILTER_VALIDATE_EMAIL) ? 'Adresse e-mail invalide.' : (strlen($pw) < 8 ? 'Le mot de passe doit faire au moins 8 caractères.' : (val('SELECT 1 FROM users WHERE email = ?', [$email]) ? 'Un compte existe déjà avec cet e-mail.' : null)));
@@ -45,10 +46,36 @@ if ($path === '/inscription') {
     }
     view('connexion', ['title' => 'Créer un compte — Foody', 'mode' => 'signup', 'allowed' => $allowed, 'first' => $nobody, 'token' => $token], null, 'layout_auth');
 }
-if (!$u) redirect($nobody ? '/inscription' : '/connexion');
-$me = (int)$u['id'];
+if ($path === '/demande') {
+    if ($u) redirect('/');
+    if ($nobody) redirect('/inscription');
+    if ($POST) {
+        if (post('site') !== '') redirect('/demande'); // champ piège pour les robots
+        $name = mb_substr(preg_replace('/\s+/u', ' ', post('name')), 0, 80); $email = mb_strtolower(post('email')); $msg = mb_substr(post('message'), 0, 1000);
+        if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || preg_match('/[\r\n]/', $email)) { flash('Indique ton prénom et une adresse e-mail valide.'); redirect('/demande'); }
+        if (($_SESSION['demande_at'] ?? 0) > time() - 600) { $_SESSION['demande_ok'] = $name; redirect('/demande'); }
+        q('INSERT INTO account_requests (name, email, message, sent, created_at) VALUES (?,?,?,?,?)', [$name, $email, $msg, 0, now()]);
+        $rid = (int)db()->lastInsertId();
+        if (send_account_request($name, $email, $msg)) q('UPDATE account_requests SET sent = 1 WHERE id = ?', [$rid]);
+        $_SESSION['demande_at'] = time(); $_SESSION['demande_ok'] = $name;
+        redirect('/demande');
+    }
+    $done = $_SESSION['demande_ok'] ?? null; unset($_SESSION['demande_ok']);
+    view('connexion', ['title' => 'Demander un compte — Foody', 'mode' => 'request', 'done' => $done], null, 'layout_auth');
+}
 
-if ($path === '/deconnexion' && $POST) { $_SESSION = []; session_destroy(); redirect('/connexion'); }
+/* ---------- Visiteurs : lecture des recettes publiées, sélection et courses en session ---------- */
+
+$me = $u ? (int)$u['id'] : 0;
+if (!$u) {
+    if ($nobody) redirect('/inscription');
+    $open = in_array($path, ['/', '/categories', '/selection', '/courses'], true)
+        || preg_match('#^/recette/\d+(?:/(?:lire|selection))?$#', $path) || preg_match('#^/cuisinier/\d+$#', $path);
+    if (!$open) { flash('Connecte-toi pour accéder à cette page.'); redirect('/connexion'); }
+}
+$uu = $u ?: GUEST;
+
+if ($path === '/deconnexion' && $POST) { $_SESSION = []; session_destroy(); redirect('/'); }
 
 /* ---------- Recettes ---------- */
 
@@ -73,17 +100,17 @@ if (preg_match('#^/recette/(\d+)(?:/(\w+))?$#', $path, $m)) {
     if (!$r) { http_response_code(404); view('message', ['title' => 'Introuvable — Foody', 'big' => 'Introuvable', 'text' => "Cette recette n'existe pas ou n'est pas partagée."]); }
     $mine = (int)$r['user_id'] === $me;
     if ($act === '') {
-        $sel = row('SELECT * FROM selections WHERE user_id = ? AND recipe_id = ?', [$me, $r['id']]);
+        $s = sel_get($me); $sel = isset($s[(int)$r['id']]) ? ['servings' => $s[(int)$r['id']]] : null;
         $want = max(1, (int)($_GET['pers'] ?? ($sel['servings'] ?? $r['servings'])));
         view('recette', ['title' => $r['title'] . ' — Foody', 'r' => $r, 'mine' => $mine, 'sel' => $sel, 'want' => $want], 'recettes');
     }
     if ($act === 'lire') {
         $want = max(1, (int)($_GET['pers'] ?? $r['servings']));
-        view('lire', ['title' => 'Lire — ' . $r['title'], 'r' => $r, 'want' => $want, 'u' => $u], null, 'layout_bare');
+        view('lire', ['title' => 'Lire — ' . $r['title'], 'r' => $r, 'want' => $want, 'u' => $uu], null, 'layout_bare');
     }
     if ($act === 'selection' && $POST) {
-        if (val('SELECT 1 FROM selections WHERE user_id = ? AND recipe_id = ?', [$me, $r['id']])) q('DELETE FROM selections WHERE user_id = ? AND recipe_id = ?', [$me, $r['id']]);
-        else q('INSERT INTO selections (user_id, recipe_id, servings) VALUES (?,?,?)', [$me, $r['id'], max(1, (int)post('pers', (string)$u['default_servings']))]);
+        if (isset(sel_get($me)[(int)$r['id']])) sel_set($me, (int)$r['id'], null);
+        else sel_set($me, (int)$r['id'], (int)post('pers', (string)$uu['default_servings']));
         back('/recette/' . $r['id']);
     }
     if ($act === 'cuisinee' && $POST) { q('INSERT INTO cooked (user_id, recipe_id, created_at) VALUES (?,?,?)', [$me, $r['id'], now()]); flash('Bien joué, c\'est noté.'); redirect('/recette/' . $r['id']); }
@@ -121,10 +148,7 @@ if (preg_match('#^/repas/(\d+)(?:/(\w+))?$#', $path, $m)) {
         elseif ($a === 'tous') { $p = max(1, min(40, (int)post('pers'))); q('UPDATE meals SET servings = ? WHERE id = ?', [$p, $meal['id']]); q('UPDATE meal_recipes SET servings = ? WHERE meal_id = ?', [$p, $meal['id']]); }
         elseif ($a === 'retirer') q('DELETE FROM meal_recipes WHERE meal_id = ? AND recipe_id = ?', [$meal['id'], $rid]);
         elseif ($a === 'selection') {
-            foreach ($meal['recipes'] as $r) {
-                if (val('SELECT 1 FROM selections WHERE user_id = ? AND recipe_id = ?', [$me, $r['id']])) q('UPDATE selections SET servings = ? WHERE user_id = ? AND recipe_id = ?', [$r['want'], $me, $r['id']]);
-                else q('INSERT INTO selections (user_id, recipe_id, servings) VALUES (?,?,?)', [$me, $r['id'], $r['want']]);
-            }
+            foreach ($meal['recipes'] as $r) sel_set($me, (int)$r['id'], (int)$r['want']);
             flash('Les plats du repas sont dans ta sélection.'); redirect(post('ensuite') === 'courses' ? '/courses' : '/selection');
         } elseif ($a === 'dupliquer') {
             q('INSERT INTO meals (user_id, name, meal_date, servings, note, created_at) VALUES (?,?,?,?,?,?)', [$me, mb_substr($meal['name'] . ' (copie)', 0, 120), null, $meal['servings'], $meal['note'], now()]);
@@ -142,23 +166,21 @@ if (preg_match('#^/repas/(\d+)(?:/(\w+))?$#', $path, $m)) {
 if ($path === '/selection') {
     if ($POST) {
         $rid = (int)post('recette'); $pers = max(1, min(40, (int)post('pers', '4')));
-        if (post('action') === 'retirer') q('DELETE FROM selections WHERE user_id = ? AND recipe_id = ?', [$me, $rid]);
-        elseif (post('action') === 'tous') q('UPDATE selections SET servings = ? WHERE user_id = ?', [$pers, $me]);
-        else q('UPDATE selections SET servings = ? WHERE user_id = ? AND recipe_id = ?', [$pers, $me, $rid]);
+        $cur = sel_get($me);
+        if (post('action') === 'retirer') sel_set($me, $rid, null);
+        elseif (post('action') === 'tous') { foreach (array_keys($cur) as $x) sel_set($me, (int)$x, $pers); }
+        elseif (isset($cur[$rid])) sel_set($me, $rid, $pers);
         redirect('/selection');
     }
-    $list = rows("SELECT s.servings AS want, r.*, (SELECT COUNT(*) FROM ingredients i WHERE i.recipe_id = r.id) AS n_ing FROM selections s JOIN recipes r ON r.id = s.recipe_id JOIN users u ON u.id = r.user_id WHERE s.user_id = :me2 AND " . visible_sql() . ' ORDER BY r.title', ['me' => $me, 'me2' => $me]);
-    view('selection', ['title' => 'Sélection — Foody', 'list' => $list, 'shop' => shopping($me), 'u' => $u], 'selection');
+    view('selection', ['title' => 'Sélection — Foody', 'list' => sel_recipes($me), 'shop' => shopping($me), 'u' => $uu], 'selection');
 }
 if ($path === '/courses') {
     if ($POST) {
         $act = post('action'); $key = mb_substr(post('cle'), 0, 160);
-        if ($act === 'cocher') {
-            if (val('SELECT 1 FROM shopping_checks WHERE user_id = ? AND item_key = ?', [$me, $key])) q('DELETE FROM shopping_checks WHERE user_id = ? AND item_key = ?', [$me, $key]);
-            else q('INSERT INTO shopping_checks (user_id, item_key) VALUES (?,?)', [$me, $key]);
-        } elseif ($act === 'ajouter' && post('nom') !== '') q('INSERT INTO shopping_extra (user_id, name) VALUES (?,?)', [$me, mb_substr(post('nom'), 0, 120)]);
-        elseif ($act === 'retirer') { q('DELETE FROM shopping_extra WHERE user_id = ? AND id = ?', [$me, (int)post('id')]); q('DELETE FROM shopping_checks WHERE user_id = ? AND item_key = ?', [$me, 'x' . (int)post('id')]); }
-        elseif ($act === 'vider') q('DELETE FROM shopping_checks WHERE user_id = ?', [$me]);
+        if ($act === 'cocher') check_toggle($me, $key);
+        elseif ($act === 'ajouter' && post('nom') !== '') extra_add($me, mb_substr(post('nom'), 0, 120));
+        elseif ($act === 'retirer') extra_del($me, (int)post('id'));
+        elseif ($act === 'vider') checks_clear($me);
         if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch') { http_response_code(204); exit; }
         redirect('/courses');
     }

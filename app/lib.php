@@ -33,7 +33,7 @@ function db(): PDO {
 }
 
 function migrate(PDO $pdo): void {
-    try { $pdo->query('SELECT 1 FROM users LIMIT 1'); migrate_meals($pdo); return; } catch (Throwable $e) {}
+    try { $pdo->query('SELECT 1 FROM users LIMIT 1'); migrate_meals($pdo); migrate_requests($pdo); return; } catch (Throwable $e) {}
     $sqlite = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
     $ID  = $sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
     $END = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
@@ -54,6 +54,7 @@ function migrate(PDO $pdo): void {
     $ins = $pdo->prepare('INSERT INTO categories (name) VALUES (?)');
     foreach (['Entrées', 'Plats', 'Desserts', 'Végé', 'Rapide', 'Brunch', 'Apéro'] as $c) $ins->execute([$c]);
     migrate_meals($pdo);
+    migrate_requests($pdo);
 }
 function migrate_meals(PDO $pdo): void {
     try { $pdo->query('SELECT 1 FROM meals LIMIT 1'); return; } catch (Throwable $e) {}
@@ -62,6 +63,14 @@ function migrate_meals(PDO $pdo): void {
     $END = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
     $pdo->exec("CREATE TABLE meals (id $ID, user_id INT NOT NULL, name VARCHAR(120) NOT NULL, meal_date DATE NULL, servings INT NOT NULL DEFAULT 4, note TEXT, created_at DATETIME NOT NULL)$END");
     $pdo->exec("CREATE TABLE meal_recipes (meal_id INT NOT NULL, recipe_id INT NOT NULL, position INT NOT NULL DEFAULT 0, servings INT NOT NULL DEFAULT 4, PRIMARY KEY (meal_id, recipe_id))$END");
+}
+
+function migrate_requests(PDO $pdo): void {
+    try { $pdo->query('SELECT 1 FROM account_requests LIMIT 1'); return; } catch (Throwable $e) {}
+    $sqlite = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
+    $ID  = $sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
+    $END = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+    $pdo->exec("CREATE TABLE account_requests (id $ID, name VARCHAR(80) NOT NULL, email VARCHAR(190) NOT NULL, message TEXT, sent INT NOT NULL DEFAULT 0, created_at DATETIME NOT NULL)$END");
 }
 
 function q(string $sql, array $p = []): PDOStatement { $s = db()->prepare($sql); $s->execute($p); return $s; }
@@ -189,7 +198,10 @@ function recipes_list(int $me, array $f = []): array {
         $w[] = "(LOWER(r.title) LIKE :q1 OR EXISTS (SELECT 1 FROM ingredients i WHERE i.recipe_id = r.id AND LOWER(i.name) LIKE :q2) OR EXISTS (SELECT 1 FROM recipe_categories rc JOIN categories c ON c.id = rc.category_id WHERE rc.recipe_id = r.id AND LOWER(c.name) LIKE :q3))";
         $like = '%' . mb_strtolower($f['q']) . '%'; $p['q1'] = $like; $p['q2'] = $like; $p['q3'] = $like;
     }
-    $list = rows("SELECT r.*, u.name AS author, u.avatar AS author_avatar, (SELECT COUNT(*) FROM selections s WHERE s.recipe_id = r.id AND s.user_id = :me2) AS selected FROM recipes r JOIN users u ON u.id = r.user_id WHERE " . implode(' AND ', $w) . ' ORDER BY r.created_at DESC, r.id DESC', $p + ['me2' => $me]);
+    $list = rows("SELECT r.*, u.name AS author, u.avatar AS author_avatar  FROM recipes r JOIN users u ON u.id = r.user_id WHERE " . implode(' AND ', $w) . ' ORDER BY r.created_at DESC, r.id DESC', $p);
+    $sel = sel_get($me);
+    foreach ($list as &$r) { $r['selected'] = isset($sel[(int)$r['id']]) ? 1 : 0; }
+    unset($r);
     foreach ($list as &$r) $r['cats'] = array_column(rows('SELECT c.name FROM categories c JOIN recipe_categories rc ON rc.category_id = c.id WHERE rc.recipe_id = ? ORDER BY c.name', [$r['id']]), 'name');
     return $list;
 }
@@ -256,7 +268,7 @@ function aisle(string $name): string {
     return 'Épicerie';
 }
 function shopping(int $me): array {
-    $sel = rows("SELECT s.servings AS want, r.id, r.title, r.servings, r.photo FROM selections s JOIN recipes r ON r.id = s.recipe_id JOIN users u ON u.id = r.user_id WHERE s.user_id = :me2 AND " . visible_sql() . ' ORDER BY r.title', ['me' => $me, 'me2' => $me]);
+    $sel = sel_recipes($me);
     $items = [];
     foreach ($sel as $r) {
         $f = $r['want'] / max(1, (int)$r['servings']);
@@ -266,10 +278,10 @@ function shopping(int $me): array {
             if ($i['qty'] !== null) $items[$key]['qty'] = ($items[$key]['qty'] ?? 0) + $i['qty'] * $f;
         }
     }
-    foreach (rows('SELECT * FROM shopping_extra WHERE user_id = ? ORDER BY id', [$me]) as $x) {
+    foreach (extras_get($me) as $x) {
         $items['x' . $x['id']] = ['key' => 'x' . $x['id'], 'name' => $x['name'], 'unit' => '', 'qty' => null, 'aisle' => 'Ajoutés à la main', 'extra' => $x['id']];
     }
-    $checked = array_flip(array_column(rows('SELECT item_key FROM shopping_checks WHERE user_id = ?', [$me]), 'item_key'));
+    $checked = array_flip(checks_get($me));
     $aisles = [];
     foreach ($items as $it) { $it['checked'] = isset($checked[$it['key']]); $aisles[$it['aisle']][] = $it; }
     $order = ['Fruits & légumes', 'Boucherie & poisson', 'Crèmerie', 'Boulangerie', 'Épicerie', 'Ajoutés à la main'];
@@ -381,5 +393,76 @@ function grid_switch(): string {
         . $b(2, !$t, 'Grille à 2 colonnes', 'M4 4h7v16H4zM13 4h7v16h-7z')
         . $b(3, $t, 'Grille à 3 colonnes', 'M3 4h5v16H3zM9.5 4h5v16h-5zM16 4h5v16h-5z')
         . '</div>';
+}
+
+/* ---------- Sélection et courses : en base pour les membres, en session pour les visiteurs ---------- */
+
+const GUEST = ['id' => 0, 'name' => 'Visiteur', 'avatar' => null, 'default_servings' => 4, 'keep_awake' => 1, 'timer_sound' => 1];
+const ACCOUNT_REQUEST_TO = 'cetestudio.pro@gmail.com';
+
+/** [id de recette => nombre de personnes] */
+function sel_get(int $me): array {
+    if ($me) return array_map('intval', array_column(rows('SELECT recipe_id, servings FROM selections WHERE user_id = ?', [$me]), 'servings', 'recipe_id'));
+    return array_map('intval', $_SESSION['sel'] ?? []);
+}
+/** $pers = null retire la recette de la sélection. */
+function sel_set(int $me, int $rid, ?int $pers): void {
+    if ($pers !== null) $pers = max(1, min(40, $pers));
+    if ($me) {
+        q('DELETE FROM selections WHERE user_id = ? AND recipe_id = ?', [$me, $rid]);
+        if ($pers !== null) q('INSERT INTO selections (user_id, recipe_id, servings) VALUES (?,?,?)', [$me, $rid, $pers]);
+    } elseif ($pers === null) unset($_SESSION['sel'][$rid]);
+    else $_SESSION['sel'][$rid] = $pers;
+}
+function sel_recipes(int $me): array {
+    $out = [];
+    foreach (sel_get($me) as $rid => $want) {
+        $r = row('SELECT r.*, u.name AS author, (SELECT COUNT(*) FROM ingredients i WHERE i.recipe_id = r.id) AS n_ing FROM recipes r JOIN users u ON u.id = r.user_id WHERE r.id = :id AND ' . visible_sql(), ['id' => $rid, 'me' => $me]);
+        if ($r) { $r['want'] = $want; $out[] = $r; }
+    }
+    usort($out, fn($a, $b) => strcasecmp($a['title'], $b['title']));
+    return $out;
+}
+function checks_get(int $me): array {
+    return $me ? array_column(rows('SELECT item_key FROM shopping_checks WHERE user_id = ?', [$me]), 'item_key') : array_keys($_SESSION['checks'] ?? []);
+}
+function check_toggle(int $me, string $key): void {
+    if (!$me) { if (isset($_SESSION['checks'][$key])) unset($_SESSION['checks'][$key]); else $_SESSION['checks'][$key] = 1; return; }
+    if (val('SELECT 1 FROM shopping_checks WHERE user_id = ? AND item_key = ?', [$me, $key])) q('DELETE FROM shopping_checks WHERE user_id = ? AND item_key = ?', [$me, $key]);
+    else q('INSERT INTO shopping_checks (user_id, item_key) VALUES (?,?)', [$me, $key]);
+}
+function checks_clear(int $me): void { if ($me) q('DELETE FROM shopping_checks WHERE user_id = ?', [$me]); else unset($_SESSION['checks']); }
+function extras_get(int $me): array {
+    if ($me) return rows('SELECT id, name FROM shopping_extra WHERE user_id = ? ORDER BY id', [$me]);
+    $o = []; foreach ($_SESSION['extras'] ?? [] as $id => $name) $o[] = ['id' => $id, 'name' => $name]; return $o;
+}
+function extra_add(int $me, string $name): void {
+    if ($me) { q('INSERT INTO shopping_extra (user_id, name) VALUES (?,?)', [$me, $name]); return; }
+    $_SESSION['extra_n'] = ($_SESSION['extra_n'] ?? 0) + 1; $_SESSION['extras'][$_SESSION['extra_n']] = $name;
+}
+function extra_del(int $me, int $id): void {
+    if ($me) q('DELETE FROM shopping_extra WHERE user_id = ? AND id = ?', [$me, $id]); else unset($_SESSION['extras'][$id]);
+    if ($me) q('DELETE FROM shopping_checks WHERE user_id = ? AND item_key = ?', [$me, 'x' . $id]); else unset($_SESSION['checks']['x' . $id]);
+}
+/** À la connexion, la sélection faite en visiteur rejoint celle du compte. */
+function sel_merge_guest(int $me): void {
+    $have = sel_get($me);
+    foreach ($_SESSION['sel'] ?? [] as $rid => $pers) if (!isset($have[(int)$rid])) sel_set($me, (int)$rid, (int)$pers);
+    unset($_SESSION['sel'], $_SESSION['checks'], $_SESSION['extras'], $_SESSION['extra_n']);
+}
+
+/** Envoie la demande de compte par e-mail. Renvoie true si le serveur a accepté le message. */
+function send_account_request(string $name, string $email, string $message): bool {
+    $host = preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? 'foody.cete.studio');
+    $domain = preg_replace('/^foody\./', '', $host);
+    $from = 'no-reply@' . $domain;
+    $body = "Nouvelle demande de compte sur Foody\n\n"
+        . "Prénom : $name\nE-mail : $email\n\n"
+        . ($message !== '' ? "Message :\n$message\n\n" : '')
+        . "Pour lui ouvrir un compte : connecte-toi sur https://$host, va dans « Moi » puis « Inviter des amis », "
+        . "crée un lien d'invitation et envoie-le-lui en répondant à cet e-mail.\n";
+    $headers = "From: Foody <$from>\r\nReply-To: $email\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
+    $subject = '=?UTF-8?B?' . base64_encode("Foody · demande de compte de $name") . '?=';
+    return @mail(ACCOUNT_REQUEST_TO, $subject, $body, $headers, '-f' . $from);
 }
 

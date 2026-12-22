@@ -305,3 +305,7 @@ button.tag{cursor:pointer;border:0;font:inherit;font-size:15px}
   .meal-save{bottom:calc(80px + env(safe-area-inset-bottom))}.meal-save .btn{flex:1}
   .tabbar a{font-size:12px}
 }
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.auth-body textarea.line{resize:vertical;min-height:84px;font:inherit;padding:8px 0}
+.auth-body > .btn.ghost.big{width:100%;justify-content:center;margin-top:4px}
+.auth-body > p.muted{margin-bottom:8px}

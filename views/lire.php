@@ -50,7 +50,7 @@ $byStep = step_ingredients($r['steps'], $r['ingredients']);
     <div class="tags"><span class="tag glass"><?= $n ?> étape<?= $n > 1 ? 's' : '' ?></span><span class="tag glass">Terminé</span></div>
     <h1>Bon appétit.</h1>
     <p class="cook-sub"><?= e($r['title']) ?>, pour <?= $want ?> personne<?= $want > 1 ? 's' : '' ?>. La recette de <?= e($r['author']) ?>.</p>
-    <form method="post" action="/recette/<?= (int)$r['id'] ?>/cuisinee"><?= csrf_field() ?><button class="btn light big">Je l'ai cuisinée</button></form>
+    <?php if (user()): ?><form method="post" action="/recette/<?= (int)$r['id'] ?>/cuisinee"><?= csrf_field() ?><button class="btn light big">Je l'ai cuisinée</button></form><?php endif; ?>
     <a class="btn glass big" href="/recette/<?= (int)$r['id'] ?>">Retour à la recette</a>
   </section>
 

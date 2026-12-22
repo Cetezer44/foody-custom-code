@@ -15,7 +15,7 @@ $t1 = implode(' ', array_slice($words, 0, $half)); $t2 = implode(' ', array_slic
         <?php if ($r['intro']): ?><p class="lead"><?= e($r['intro']) ?></p><?php endif; ?>
         <div class="actions">
           <?php if ($r['steps']): ?><a class="btn light" href="/recette/<?= (int)$r['id'] ?>/lire?pers=<?= $want ?>"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5z"/></svg> Lire la recette</a><?php endif; ?>
-          <a class="btn light" href="/repas/nouveau?avec=<?= (int)$r['id'] ?>">Créer un repas</a>
+          <?php if (user()): ?><a class="btn light" href="/repas/nouveau?avec=<?= (int)$r['id'] ?>">Créer un repas</a><?php endif; ?>
           <form method="post" action="/recette/<?= (int)$r['id'] ?>/selection"><?= csrf_field() ?><input type="hidden" name="pers" value="<?= $want ?>">
             <button class="btn light"><?= $sel ? 'Dans ma sélection ✓' : 'Ajouter à ma sélection' ?></button></form>
         </div>
