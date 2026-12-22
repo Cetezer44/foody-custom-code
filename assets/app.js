@@ -144,3 +144,15 @@ document.querySelectorAll('[data-cols]').forEach(b => b.addEventListener('click'
   document.querySelectorAll('[data-grid]').forEach(g => g.classList.toggle('three', three));
   document.querySelectorAll('[data-cols]').forEach(x => { const on = x.dataset.cols === b.dataset.cols; x.classList.toggle('soft', !on); x.setAttribute('aria-pressed', on); });
 }));
+
+// Partager une recette : copie son lien
+document.querySelectorAll('[data-copy-link]').forEach(b => b.addEventListener('click', async () => {
+  const url = location.origin + b.dataset.copyLink, label = b.querySelector('span');
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; } catch {
+    const t = document.createElement('textarea'); t.value = url; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch {} t.remove();
+  }
+  if (!ok) { window.prompt('Copie ce lien :', url); return; }
+  label.textContent = 'Lien copié ✓'; clearTimeout(b._t); b._t = setTimeout(() => { label.textContent = 'Copier le lien'; }, 2200);
+}));

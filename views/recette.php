@@ -34,12 +34,15 @@ $t1 = implode(' ', array_slice($words, 0, $half)); $t2 = implode(' ', array_slic
 
 <section class="wrap by-line">
   <a class="by" href="/cuisinier/<?= (int)$r['user_id'] ?>"><?= avatar(['name' => $r['author'], 'avatar' => $r['author_avatar']], 38) ?> <span>Par <?= e($r['author']) ?></span> <em>· publiée <?= e(ago($r['created_at'])) ?></em></a>
-  <?php if ($mine): ?>
   <div class="actions">
+    <?php if ($r['status'] === 'published'): ?>
+    <button class="btn ghost" type="button" data-copy-link="/recette/<?= (int)$r['id'] ?>" aria-live="polite"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg> <span>Copier le lien</span></button>
+    <?php endif; ?>
+    <?php if ($mine): ?>
     <a class="btn ghost" href="/recette/<?= (int)$r['id'] ?>/modifier">Modifier</a>
     <form method="post" action="/recette/<?= (int)$r['id'] ?>/supprimer" data-confirm="Supprimer définitivement cette recette ?"><?= csrf_field() ?><button class="btn ghost">Supprimer</button></form>
+    <?php endif; ?>
   </div>
-  <?php endif; ?>
 </section>
 
 <section class="wrap cols">
