@@ -130,10 +130,26 @@ function minutes(int $m): string {
     if ($m < 60) return $m . ' min';
     return intdiv($m, 60) . ' h' . ($m % 60 ? ' ' . str_pad((string)($m % 60), 2, '0', STR_PAD_LEFT) : '');
 }
-function qty($n): string {
+// Valeur brute, pour le formulaire d'édition (aucun arrondi d'affichage).
+function qty_raw($n): string {
     if ($n === null || $n === '') return '';
     $n = round((float)$n, 2);
     return rtrim(rtrim(number_format($n, 2, ',', ' '), '0'), ',');
+}
+// Unités mesurées (poids, volume) : une décimale. Tout le reste se compte : entier.
+function unit_measured(?string $unit): bool {
+    $u = rtrim(mb_strtolower(trim((string)$unit)), '.');
+    return in_array($u, ['g', 'gr', 'gramme', 'grammes', 'kg', 'kilo', 'kilos', 'mg', 'ml', 'cl', 'dl', 'l', 'litre', 'litres'], true);
+}
+// Affichage d'une quantité : cuillères, pièces et autres unités comptées arrondies
+// à l'entier supérieur ; grammes, litres, etc. avec un seul chiffre après la virgule.
+function qty($n, ?string $unit = ''): string {
+    if ($n === null || $n === '') return '';
+    $n = (float)$n;
+    if ($n <= 0) return '';
+    if (!unit_measured($unit)) return number_format(ceil(round($n, 6)), 0, ',', ' ');
+    $n = max(0.1, round($n, 1));
+    return rtrim(rtrim(number_format($n, 1, ',', ' '), '0'), ',');
 }
 function ago(string $date): string {
     $d = max(0, time() - strtotime($date));

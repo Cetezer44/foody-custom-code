@@ -26,7 +26,7 @@
           <button class="check <?= $it['checked'] ? 'on' : '' ?>" aria-pressed="<?= $it['checked'] ? 'true' : 'false' ?>">
             <span class="box"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
             <span class="nm"><?= e($it['name']) ?></span>
-            <span class="qt"><?= e(trim(qty($it['qty']) . ' ' . $it['unit'])) ?></span>
+            <span class="qt"><?= e(trim(qty($it['qty'], $it['unit']) . ' ' . $it['unit'])) ?></span>
           </button></form>
         <?php if (!empty($it['extra'])): ?><form method="post" action="/courses"><?= csrf_field() ?><input type="hidden" name="action" value="retirer"><input type="hidden" name="id" value="<?= (int)$it['extra'] ?>"><button class="link" aria-label="Retirer">×</button></form><?php endif; ?>
       </li>

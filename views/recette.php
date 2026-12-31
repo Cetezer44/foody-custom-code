@@ -58,7 +58,7 @@ $t1 = implode(' ', array_slice($words, 0, $half)); $t2 = implode(' ', array_slic
     <h2>Ingrédients</h2>
     <ul class="rows">
       <?php foreach ($r['ingredients'] as $i): ?>
-      <li><span><?= e($i['name']) ?></span><span class="muted"><?= e(trim(qty($i['qty'] === null ? null : $i['qty'] * $factor) . ' ' . $i['unit'])) ?></span></li>
+      <li><span><?= e($i['name']) ?></span><span class="muted"><?= e(trim(qty($i['qty'] === null ? null : $i['qty'] * $factor, $i['unit']) . ' ' . $i['unit'])) ?></span></li>
       <?php endforeach; ?>
     </ul>
     <p class="small muted">Quantités recalculées pour <?= $want ?> personne<?= $want > 1 ? 's' : '' ?>.</p>

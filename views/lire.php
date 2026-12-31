@@ -17,7 +17,7 @@ $byStep = step_ingredients($r['steps'], $r['ingredients']);
     <h1>Sors tes ingrédients.</h1>
     <ul class="cook-list">
       <?php foreach ($r['ingredients'] as $i): ?>
-      <li><label><input type="checkbox"><span class="box"></span><span class="nm"><?= e($i['name']) ?></span><span class="qt"><?= e(trim(qty($i['qty'] === null ? null : $i['qty'] * $factor) . ' ' . $i['unit'])) ?></span></label></li>
+      <li><label><input type="checkbox"><span class="box"></span><span class="nm"><?= e($i['name']) ?></span><span class="qt"><?= e(trim(qty($i['qty'] === null ? null : $i['qty'] * $factor, $i['unit']) . ' ' . $i['unit'])) ?></span></label></li>
       <?php endforeach; ?>
     </ul>
   </section>
@@ -31,7 +31,7 @@ $byStep = step_ingredients($r['steps'], $r['ingredients']);
       <span class="small">Pour cette étape</span>
       <ul>
         <?php foreach ($byStep[$k] as $i): ?>
-        <li><span class="nm"><?= e($i['name']) ?></span><span class="qt"><?= e(trim(qty($i['qty'] === null ? null : $i['qty'] * $factor) . ' ' . $i['unit'])) ?></span></li>
+        <li><span class="nm"><?= e($i['name']) ?></span><span class="qt"><?= e(trim(qty($i['qty'] === null ? null : $i['qty'] * $factor, $i['unit']) . ' ' . $i['unit'])) ?></span></li>
         <?php endforeach; ?>
       </ul>
     </div>

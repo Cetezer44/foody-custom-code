@@ -38,7 +38,7 @@ $units = ['', 'g', 'kg', 'ml', 'cl', 'l', 'c. à c.', 'c. à s.', 'pincée', 'go
       <div data-list>
         <?php foreach ($ings as $i): ?>
         <div class="ing" data-item>
-          <input class="line" name="ing_qty[]" inputmode="decimal" placeholder="400" value="<?= e(qty($i['qty'])) ?>">
+          <input class="line" name="ing_qty[]" inputmode="decimal" placeholder="400" value="<?= e(qty_raw($i['qty'])) ?>">
           <input class="line" name="ing_unit[]" list="unites" placeholder="g" value="<?= e($i['unit']) ?>">
           <input class="line" name="ing_name[]" placeholder="Tomates concassées" value="<?= e($i['name']) ?>">
           <button class="sq soft" type="button" data-remove aria-label="Retirer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
