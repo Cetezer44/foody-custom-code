@@ -339,3 +339,15 @@ main>:nth-child(n+5){animation-delay:.2s}
 .cats .line-big span{font-size:20px;padding-bottom:0}
 .cats .line-big b{font-size:clamp(34px,4.6vw,64px);line-height:1}
 @media (max-width:700px){.cats .line-big{padding:12px 0 10px}.cats .line-big span{font-size:15px}.cats .line-big b{font-size:34px}}
+
+/* Menu en icônes (barre du haut et barre d'onglets) */
+.links{gap:4px;padding:4px}
+.links a,.tabbar a{position:relative;display:flex;align-items:center;justify-content:center}
+.links a{width:40px;height:34px;border-radius:2px}
+.links a.on{background:var(--olive);color:var(--cream);text-decoration:none}
+.links svg{width:19px;height:19px}
+.tabbar svg{width:22px;height:22px}
+.links sup,.tabbar sup{position:absolute;top:3px;left:calc(50% + 7px);margin:0;min-width:15px;height:15px;padding:0 4px;border-radius:8px;font-size:10px;font-weight:600;line-height:15px;text-align:center}
+.links sup,.tabbar a.on sup{background:var(--olive);color:var(--cream)}
+.tabbar sup,.links a.on sup{background:var(--cream);color:var(--olive)}
+@media (max-width:700px){.tabbar a{padding:10px 0}}
