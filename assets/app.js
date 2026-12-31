@@ -157,8 +157,9 @@ document.querySelectorAll('[data-copy-link]').forEach(b => b.addEventListener('c
   label.textContent = 'Lien copié ✓'; clearTimeout(b._t); b._t = setTimeout(() => { label.textContent = 'Copier le lien'; }, 2200);
 }));
 
-// Nombre de personnes : garder la position dans la page après le rechargement
+// Nombre de personnes : mise à jour sur place, sans recharger la page
 (() => {
+  // Secours si la mise à jour sur place échoue : on recharge en gardant la position.
   const SK = 'foody-scroll';
   try {
     const sv = JSON.parse(sessionStorage.getItem(SK) || 'null');
@@ -170,8 +171,47 @@ document.querySelectorAll('[data-copy-link]').forEach(b => b.addEventListener('c
     }
   } catch {}
   const keep = () => { try { sessionStorage.setItem(SK, JSON.stringify({ p: location.pathname, y: window.scrollY, t: Date.now() })); } catch {} };
-  document.querySelectorAll('.stepper').forEach(st => {
-    if (st.tagName === 'FORM') st.addEventListener('submit', keep);
-    else st.querySelectorAll('a').forEach(a => a.addEventListener('click', keep));
+
+  // Recopie la nouvelle page dans l'ancienne, nœud par nœud : seuls les textes et attributs qui changent sont touchés.
+  const sync = (a, b) => {
+    if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(document.importNode(b, true)); return; }
+    if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    if (a.childNodes.length !== b.childNodes.length) { a.replaceWith(document.importNode(b, true)); return; }
+    for (const at of [...a.attributes]) if (!b.hasAttribute(at.name)) a.removeAttribute(at.name);
+    for (const at of [...b.attributes]) if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+    const x = [...a.childNodes], y = [...b.childNodes];
+    x.forEach((n, k) => sync(n, y[k]));
+  };
+  let busy = false;
+  const live = async (url, opts, fallback) => {
+    if (busy) return;
+    busy = true;
+    try {
+      const res = await fetch(url, Object.assign({ credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } }, opts));
+      if (!res.ok || new URL(res.url).pathname !== location.pathname) throw new Error('page');
+      const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+      const from = doc.querySelector('main'), to = document.querySelector('main');
+      if (!from || !to) throw new Error('main');
+      sync(to, from);
+      if (!opts.method) history.replaceState(null, '', res.url);
+    } catch { keep(); fallback(); }
+    busy = false;
+  };
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('.stepper a[href]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    live(a.href, {}, () => { location.href = a.href; });
+  });
+  document.addEventListener('submit', e => {
+    const f = e.target;
+    if (!f.matches || !f.matches('form.stepper')) return;
+    e.preventDefault();
+    const data = new URLSearchParams(new FormData(f)), sub = e.submitter;
+    if (sub && sub.name) data.set(sub.name, sub.value);
+    live(f.action || location.href, { method: 'POST', body: data }, () => {
+      if (sub && sub.name) { const h = document.createElement('input'); h.type = 'hidden'; h.name = sub.name; h.value = sub.value; f.appendChild(h); }
+      f.submit();
+    });
   });
 })();
