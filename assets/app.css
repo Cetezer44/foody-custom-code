@@ -333,3 +333,9 @@ main>:nth-child(n+5){animation-delay:.2s}
 .fixed-cta{animation-delay:.2s}
 @media (prefers-reduced-motion:reduce){main>*,.auth-form>*,.grid>*,.meals>*,.aisles>*,.flash,.fixed-cta,.auth-photo,.cook-app{animation:fade .2s ease backwards!important}}
 @media print{*{animation:none!important}}
+
+/* Page Catégories : noms plus petits que les grands chiffres du récap */
+.cats .line-big{padding:18px 0 14px;align-items:baseline}
+.cats .line-big span{font-size:20px;padding-bottom:0}
+.cats .line-big b{font-size:clamp(34px,4.6vw,64px);line-height:1}
+@media (max-width:700px){.cats .line-big{padding:12px 0 10px}.cats .line-big span{font-size:15px}.cats .line-big b{font-size:34px}}
