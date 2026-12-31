@@ -311,3 +311,25 @@ button.tag{cursor:pointer;border:0;font:inherit;font-size:15px}
 .auth-body textarea.line{resize:vertical;min-height:84px;font:inherit;padding:8px 0}
 .auth-body > .btn.ghost.big{width:100%;justify-content:center;margin-top:4px}
 .auth-body > p.muted{margin-bottom:8px}
+
+/* Apparition des éléments à l'arrivée sur une page : léger fondu montant, en cascade */
+:root{--ease-out:cubic-bezier(.23,1,.32,1)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes fade{from{opacity:0}}
+main>:not(.grid,.meals,.aisles,.fixed-cta),.auth-form>*{animation:rise .3s var(--ease-out) backwards}
+main>:nth-child(2),.auth-form>:nth-child(2){animation-delay:50ms}
+main>:nth-child(3),.auth-form>:nth-child(3){animation-delay:.1s}
+main>:nth-child(4){animation-delay:.15s}
+main>:nth-child(n+5){animation-delay:.2s}
+.grid>*,.meals>*,.aisles>*{animation:rise .3s var(--ease-out) .1s backwards}
+:is(.grid,.meals,.aisles)>:nth-child(2){animation-delay:.14s}
+:is(.grid,.meals,.aisles)>:nth-child(3){animation-delay:.18s}
+:is(.grid,.meals,.aisles)>:nth-child(4){animation-delay:.22s}
+:is(.grid,.meals,.aisles)>:nth-child(5){animation-delay:.26s}
+:is(.grid,.meals,.aisles)>:nth-child(6){animation-delay:.3s}
+:is(.grid,.meals,.aisles)>:nth-child(7){animation-delay:.34s}
+:is(.grid,.meals,.aisles)>:nth-child(n+8){animation-delay:.38s}
+.flash,.fixed-cta,.auth-photo,.cook-app{animation:fade .3s ease backwards}
+.fixed-cta{animation-delay:.2s}
+@media (prefers-reduced-motion:reduce){main>*,.auth-form>*,.grid>*,.meals>*,.aisles>*,.flash,.fixed-cta,.auth-photo,.cook-app{animation:fade .2s ease backwards!important}}
+@media print{*{animation:none!important}}
