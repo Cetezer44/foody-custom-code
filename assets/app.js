@@ -156,3 +156,22 @@ document.querySelectorAll('[data-copy-link]').forEach(b => b.addEventListener('c
   if (!ok) { window.prompt('Copie ce lien :', url); return; }
   label.textContent = 'Lien copié ✓'; clearTimeout(b._t); b._t = setTimeout(() => { label.textContent = 'Copier le lien'; }, 2200);
 }));
+
+// Nombre de personnes : garder la position dans la page après le rechargement
+(() => {
+  const SK = 'foody-scroll';
+  try {
+    const sv = JSON.parse(sessionStorage.getItem(SK) || 'null');
+    sessionStorage.removeItem(SK);
+    if (sv && sv.p === location.pathname && Date.now() - sv.t < 10000) {
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      const go = () => window.scrollTo(0, sv.y);
+      go(); window.addEventListener('load', go, { once: true });
+    }
+  } catch {}
+  const keep = () => { try { sessionStorage.setItem(SK, JSON.stringify({ p: location.pathname, y: window.scrollY, t: Date.now() })); } catch {} };
+  document.querySelectorAll('.stepper').forEach(st => {
+    if (st.tagName === 'FORM') st.addEventListener('submit', keep);
+    else st.querySelectorAll('a').forEach(a => a.addEventListener('click', keep));
+  });
+})();
